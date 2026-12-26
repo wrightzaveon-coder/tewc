@@ -490,7 +490,7 @@ local Library = { } do
         and Position.Y >= Object.AbsolutePosition.Y and Position.Y <= Object.AbsolutePosition.Y + Object.AbsoluteSize.Y
     end
 
-    -- Cartoon bone frame: custom vector bone built from rounded UI pieces.
+    -- Soft green glow frame (bones removed; glow only, pushed outside the panel edges).
     Library.BoneStyle = {
         Outline = Color3.fromRGB(8, 8, 10),
         Fill = Color3.fromRGB(255, 255, 255)
@@ -501,12 +501,13 @@ local Library = { } do
         if not Target then return nil end
 
         local D = Params.Knob or 32
-        local T = math.max(math.floor(D * 0.12 + 0.5), 3)
         local E = math.ceil(D * 0.75)
-        local Inset = D * 0.18
         local Z = Params.ZIndex or 8
-        local Outline = Params.Outline or Library.BoneStyle.Outline
-        local Fill = Params.Fill or Library.BoneStyle.Fill
+        local GlowColor = Params.GlowColor or Color3.fromRGB(0, 255, 0)
+        local GlowLayers = {
+            { Pad = 6, Transparency = 0.5 },
+            { Pad = 14, Transparency = 0.75 }
+        }
 
         local Holder = Library:Create("Frame", {
             Parent = Target,
@@ -520,31 +521,6 @@ local Library = { } do
             ZIndex = Z
         })
 
-        local Black = Library:Create("Frame", {
-            Parent = Holder.Instance,
-            Name = "\0",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            ZIndex = 1
-        })
-        local WhiteLayer = Library:Create("Frame", {
-            Parent = Holder.Instance,
-            Name = "\0",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            ZIndex = 2
-        })
-        local Crease = Library:Create("Frame", {
-            Parent = Holder.Instance,
-            Name = "\0",
-            Size = UDim2.fromScale(1, 1),
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            ZIndex = 3
-        })
-
         local Glow = Library:Create("Frame", {
             Parent = Holder.Instance,
             Name = "\0",
@@ -553,13 +529,6 @@ local Library = { } do
             BorderSizePixel = 0,
             ZIndex = 0
         })
-
-        local GlowColor = Params.GlowColor or Color3.fromRGB(0, 255, 0)
-        local GlowLayers = {
-            { Pad = 10, Transparency = 0.35 },
-            { Pad = 20, Transparency = 0.55 },
-            { Pad = 30, Transparency = 0.78 }
-        }
 
         local function DrawGlow(X, Y, Width, Height)
             for Index, Layer in ipairs(GlowLayers) do
@@ -579,102 +548,6 @@ local Library = { } do
             end
         end
 
-        local function Shape(Layer, Left, Top, Width, Height, Radius, Color)
-            local Frame = Library:Create("Frame", {
-                Parent = Layer.Instance,
-                Name = "\0",
-                Position = UDim2.fromOffset(Left, Top),
-                Size = UDim2.fromOffset(math.max(Width, 1), math.max(Height, 1)),
-                BackgroundColor3 = Color,
-                BorderSizePixel = 0,
-                ZIndex = 1
-            })
-            if Radius and Radius > 0 then
-                Library:Create("UICorner", {
-                    Parent = Frame.Instance,
-                    CornerRadius = UDim.new(0, Radius)
-                })
-            end
-            return Frame
-        end
-
-        local function DrawBone(X, Y, Length, Vertical)
-            local function Map(u, v, w, h)
-                if Vertical then
-                    return X + v, Y + u, h, w
-                end
-                return X + u, Y + v, w, h
-            end
-
-            local function Bar(CenterU, CenterV, Angle, BarLength, BarThickness, Color)
-                local CX, CY
-                if Vertical then
-                    CX, CY = X + CenterV, Y + CenterU
-                else
-                    CX, CY = X + CenterU, Y + CenterV
-                end
-                local Item = Library:Create("Frame", {
-                    Parent = Crease.Instance,
-                    Name = "\0",
-                    AnchorPoint = Vector2.new(0.5, 0.5),
-                    Position = UDim2.fromOffset(CX, CY),
-                    Size = UDim2.fromOffset(BarLength, BarThickness),
-                    Rotation = Angle,
-                    BackgroundColor3 = Color,
-                    BorderSizePixel = 0,
-                    ZIndex = 1
-                })
-                Library:Create("UICorner", {
-                    Parent = Item.Instance,
-                    CornerRadius = UDim.new(1, 0)
-                })
-            end
-
-            local S = D * 0.5
-            local r = D * 0.30
-            local o = D * 0.21
-            local Cy = D / 2
-            local U1 = D * 0.36
-            local U2 = Length - D * 0.36
-            local Knobs = { { U1, Cy - o }, { U1, Cy + o }, { U2, Cy - o }, { U2, Cy + o } }
-
-            -- Black silhouette: shaft plus four knobs.
-            local L, Tp, W, H = Map(D * 0.30, Cy - S / 2, Length - D * 0.60, S)
-            Shape(Black, L, Tp, W, H, math.min(W, H) / 2, Outline)
-            for _, Point in ipairs(Knobs) do
-                L, Tp, W, H = Map(Point[1] - r, Point[2] - r, r * 2, r * 2)
-                Shape(Black, L, Tp, W, H, math.min(W, H) / 2, Outline)
-            end
-
-            -- White fill inset by the outline thickness.
-            local Inner = math.max(r - T, 1)
-            L, Tp, W, H = Map(D * 0.36, Cy - (S / 2 - T), Length - D * 0.72, math.max(S - T * 2, 1))
-            Shape(WhiteLayer, L, Tp, W, H, math.min(W, H) / 2, Fill)
-            for _, Point in ipairs(Knobs) do
-                L, Tp, W, H = Map(Point[1] - Inner, Point[2] - Inner, Inner * 2, Inner * 2)
-                Shape(WhiteLayer, L, Tp, W, H, math.min(W, H) / 2, Fill)
-            end
-
-            -- Inner ink lines along the shaft (split at the middle) and knob crease ticks.
-            local AxisAngle = Vertical and 90 or 0
-            local LineLength = math.max(Length * 0.17, 6)
-            local LineOffset = D * 0.16
-            for _, Sign in ipairs({ -1, 1 }) do
-                for _, Side in ipairs({ 0, 1 }) do
-                    local CenterU = Side == 0 and (D * 0.62 + LineLength / 2) or (Length - D * 0.62 - LineLength / 2)
-                    Bar(CenterU, Cy + Sign * LineOffset, AxisAngle, LineLength, 2, Outline)
-                end
-            end
-
-            local TickLength = math.max(r * 0.82, 4)
-            for Index, Point in ipairs(Knobs) do
-                local TopHalf = (Index % 2 == 1)
-                local Angle = (TopHalf and -32 or 32) + AxisAngle
-                local Shift = (Point[1] < Length / 2 and 1 or -1) * r * 0.08
-                Bar(Point[1] + Shift, Point[2], Angle, TickLength, 2, Outline)
-            end
-        end
-
         local Size = Target.Size
         local W = Size and Size.X and Size.X.Offset or 0
         local H = Size and Size.Y and Size.Y.Offset or 0
@@ -684,18 +557,17 @@ local Library = { } do
             H = H > 0 and H or Abs.Y
         end
 
-        local TopY = E - Inset - D / 2
-        local LeftX = E - Inset - D / 2
+        local Strip = 12
+        local Shift = 16
+        local TopY = E - Shift - Strip / 2
+        local BottomY = E + H + Shift - Strip / 2
+        local LeftX = E - Shift - Strip / 2
+        local RightX = E + W + Shift - Strip / 2
 
-        DrawGlow(0, TopY, W + E * 2, D)
-        DrawGlow(0, E + H + Inset - D / 2, W + E * 2, D)
-        DrawGlow(LeftX, 0, D, H + E * 2)
-        DrawGlow(E + W + Inset - D / 2, 0, D, H + E * 2)
-
-        DrawBone(0, TopY, W + E * 2, false)
-        DrawBone(0, E + H + Inset - D / 2, W + E * 2, false)
-        DrawBone(LeftX, 0, H + E * 2, true)
-        DrawBone(E + W + Inset - D / 2, 0, H + E * 2, true)
+        DrawGlow(0, TopY, W + E * 2, Strip)
+        DrawGlow(0, BottomY, W + E * 2, Strip)
+        DrawGlow(LeftX, 0, Strip, H + E * 2)
+        DrawGlow(RightX, 0, Strip, H + E * 2)
 
         return Holder
     end
