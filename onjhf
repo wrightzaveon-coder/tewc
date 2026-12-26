@@ -2449,68 +2449,14 @@ local Library = { } do
 
         function Section:Appear()
             Section.AppearToken += 1
-            local Token = Section.AppearToken
 
+            -- Never hide section contents while switching pages: the old fade re-entry
+            -- could capture transparency 1 as the restore value and leave every control invisible.
             local SectionInst = Items.Section.Instance
-            local ContentInst = Items.Content.Instance
-
-            local Shell = {
-                { Obj = SectionInst, Prop = "BackgroundTransparency", Orig = SectionInst.BackgroundTransparency }
-            }
-            if Items.Stroke then
-                table.insert(Shell, { Obj = Items.Stroke.Instance, Prop = "Transparency", Orig = Items.Stroke.Instance.Transparency })
-            end
-            if Items.AccentLine then
-                table.insert(Shell, { Obj = Items.AccentLine.Instance, Prop = "BackgroundTransparency", Orig = Items.AccentLine.Instance.BackgroundTransparency })
-            end
-
-            local Elements = { }
-            for _, Obj in ContentInst:GetDescendants() do
-                local Props = Library:GetTweenProperty(Obj)
-                if Props then
-                    if type(Props) ~= "table" then Props = { Props } end
-                    for _, Prop in Props do
-                        table.insert(Elements, { Obj = Obj, Prop = Prop, Orig = Obj[Prop] })
-                    end
-                end
-            end
-
-            for _, F in Shell do F.Obj[F.Prop] = 1 end
-            for _, F in Elements do F.Obj[F.Prop] = 1 end
-
-            task.defer(function()
-                RunService.Heartbeat:Wait()
-                if Section.AppearToken ~= Token then return end
-
-                local FullHeight = SectionInst.AbsoluteSize.Y / Library:GetScreenScale()
-
-                if FullHeight < 1 then
-                    for _, F in Shell do F.Obj[F.Prop] = F.Orig end
-                    for _, F in Elements do F.Obj[F.Prop] = F.Orig end
-                    return
-                end
-
-                SectionInst.AutomaticSize = Enum.AutomaticSize.None
-                SectionInst.ClipsDescendants = true
-                SectionInst.Size = UDim2.new(1, 0, 0, 28)
-
-                for _, F in Shell do
-                    Library:Tween({ [F.Prop] = F.Orig }, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), F.Obj)
-                end
-
-                task.wait(0.16)
-                if Section.AppearToken ~= Token then return end
-
-                Library:Tween({ Size = UDim2.new(1, 0, 0, FullHeight) }, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), SectionInst)
-                for _, F in Elements do
-                    Library:Tween({ [F.Prop] = F.Orig }, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), F.Obj)
-                end
-
-                task.wait(0.32)
-                if Section.AppearToken ~= Token then return end
-                SectionInst.AutomaticSize = Enum.AutomaticSize.Y
-                SectionInst.ClipsDescendants = false
-            end)
+            SectionInst.Visible = true
+            SectionInst.ClipsDescendants = false
+            SectionInst.AutomaticSize = Enum.AutomaticSize.Y
+            SectionInst.Size = UDim2.new(1, 0, 0, 0)
         end
 
         if Self.Sections then
